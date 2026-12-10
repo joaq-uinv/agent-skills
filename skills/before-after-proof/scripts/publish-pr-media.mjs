@@ -28,14 +28,29 @@ export function buildMarkdown({ repo, branch, pr, files }) {
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 
+// The script only ever pushes to a media-only branch: never main, master or
+// the remote's default branch, whatever --branch says.
+export function assertMediaBranch(branch, defaultBranch) {
+  const name = branch.replace(/^refs\/heads\//, '');
+  if (['main', 'master', 'develop', 'trunk', defaultBranch].includes(name))
+    throw new Error(`refusing to push to "${name}": --branch must name a media branch such as pr-media`);
+  return name;
+}
+
 export function publish({ cwd, pr, files, branch = 'pr-media', remote = 'origin', repo, dryRun }) {
   const abs = files.map((f) => resolve(cwd, f));
   repo ??= repoFromRemoteUrl(git(cwd, 'remote', 'get-url', remote));
+  if (!repo) throw new Error(`cannot tell the GitHub repo from remote "${remote}"; pass --repo owner/name`);
+  let heads;
+  try { heads = git(cwd, 'ls-remote', '--symref', remote, 'HEAD', `refs/heads/${branch.replace(/^refs\/heads\//, '')}`); }
+  catch (e) { throw new Error(`could not reach remote "${remote}": ${e.message.split('\n')[0]}`); }
+  const defaultBranch = /ref: refs\/heads\/(\S+)\s+HEAD/.exec(heads)?.[1];
+  branch = assertMediaBranch(branch, defaultBranch);
+  const exists = new RegExp(`\\srefs/heads/${branch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm').test(heads);
   const markdown = buildMarkdown({ repo, branch, pr, files: abs });
   if (dryRun) return { pushed: false, markdown, plan: abs.map((f) => `${f} -> ${branch}:pr-${pr}/${basename(f)}`) };
 
-  let exists = true;
-  try { git(cwd, 'fetch', remote, `${branch}:refs/remotes/${remote}/${branch}`); } catch { exists = false; }
+  if (exists) git(cwd, 'fetch', remote, `${branch}:refs/remotes/${remote}/${branch}`);
   const wt = mkdtempSync(join(tmpdir(), 'pr-media-'));
   try {
     if (exists) git(cwd, 'worktree', 'add', '--detach', wt, `${remote}/${branch}`);

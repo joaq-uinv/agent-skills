@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { formatLog, toAsciicast } from '../skills/before-after-proof/scripts/record-terminal.mjs';
+import { formatLog, toAsciicast, summarize } from '../skills/before-after-proof/scripts/record-terminal.mjs';
 
 const script = fileURLToPath(new URL('../skills/before-after-proof/scripts/record-terminal.mjs', import.meta.url));
 
@@ -31,4 +31,20 @@ test('CLI records real commands into <out>.log and <out>.cast without shell redi
   assert.match(log, /\$ node cli\.js ana@\nOK: registro válido\n\[exit 0\]/);
   assert.match(log, /\[exit 3\]/);
   assert.match(readFileSync(join(dir, '.proof', 'before.cast'), 'utf8'), /"version":2/);
+});
+
+test('output larger than 1 MB is recorded whole, with the real exit code', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rec-big-'));
+  execFileSync(process.execPath, [script, '--out', join(dir, 'big'), '--cwd', dir, '--', `node -e "process.stdout.write('x'.repeat(2*1024*1024))"`]);
+  const log = readFileSync(join(dir, 'big.log'), 'utf8');
+  assert.ok(log.length > 2 * 1024 * 1024, `log has ${log.length} chars`);
+  assert.match(log, /\[exit 0\]\n$/);
+});
+
+test('console summary is capped per step; the full output stays in the .log', () => {
+  const s = summarize([{ cmd: 'big', stdout: 'line\n'.repeat(500), stderr: '', code: 0 }]);
+  assert.ok(s.split('\n').length < 40, `summary has ${s.split('\n').length} lines`);
+  assert.match(s, /\$ big/);
+  assert.match(s, /\[exit 0\]/);
+  assert.match(s, /480 more lines in the \.log/);
 });

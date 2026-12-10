@@ -55,3 +55,23 @@ test('dry run pushes nothing', () => {
   assert.equal(r.pushed, false);
   assert.throws(() => sh(remote, 'rev-parse', 'pr-media'));
 });
+
+test('refuses to push to a branch that is not a media branch (main, master, the default branch)', () => {
+  const { root, remote, repo } = fixture();
+  for (const branch of ['main', 'master', 'refs/heads/main']) {
+    assert.throws(() => publish({ cwd: repo, pr: 1, files: [join(root, 'a.gif')], repo: 'acme/app', branch }), /media branch/);
+  }
+  assert.equal(sh(remote, 'rev-list', '--count', 'main'), '1', 'main untouched');
+});
+
+test('fails before pushing when the GitHub repo cannot be worked out', () => {
+  const { root, remote, repo } = fixture();
+  assert.throws(() => publish({ cwd: repo, pr: 1, files: [join(root, 'a.gif')] }), /--repo owner\/name/);
+  assert.throws(() => sh(remote, 'rev-parse', 'pr-media'), 'nothing pushed');
+});
+
+test('a fetch failure is an error, not "the media branch does not exist"', () => {
+  const { root, repo } = fixture();
+  sh(repo, 'remote', 'set-url', 'origin', join(root, 'missing.git'));
+  assert.throws(() => publish({ cwd: repo, pr: 1, files: [join(root, 'a.gif')], repo: 'acme/app' }), /could not reach/);
+});

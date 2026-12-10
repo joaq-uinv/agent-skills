@@ -61,7 +61,7 @@ The script writes `proof/before-after.mp4` (side by side, the shorter clip holds
   node <this-skill-dir>/scripts/publish-pr-media.mjs --pr 123 --files proof/before-after.gif,proof/before-after.mp4 --dry-run
   ```
 
-  Without `--dry-run`, the script commits the files to `pr-media/pr-123/` on a temporary worktree, pushes the commit, and prints the markdown to paste into the PR body. Pushing is outward-facing, so confirm with the person first.
+  Without `--dry-run`, the script commits the files to `pr-media/pr-123/` on a temporary worktree, pushes the commit, and prints the markdown to paste into the PR body. Pushing is outward-facing, so confirm with the person first. The script refuses `main`, `master` and the remote's default branch, and stops before pushing if it cannot work out the GitHub repo (pass `--repo owner/name`).
 
 - Keep the recording scripts and helpers out of the product PR unless someone asks for them.
 

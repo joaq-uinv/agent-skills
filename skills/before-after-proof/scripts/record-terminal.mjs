@@ -14,6 +14,17 @@ export function formatLog(steps) {
   return steps.map((s) => `$ ${s.cmd}\n${s.stdout}${s.stderr}[exit ${s.code}]\n`).join('\n');
 }
 
+// What the console shows: each command with the last lines of its output.
+// The full output goes to the .log; dumping megabytes here floods an agent's context.
+export function summarize(steps, maxLines = 20) {
+  return steps.map((s) => {
+    const lines = (s.stdout + s.stderr).replace(/\n$/, '').split('\n').filter((l, i, a) => a.length > 1 || l);
+    const hidden = Math.max(0, lines.length - maxLines);
+    const shown = lines.slice(hidden).map((l) => (l.length > 300 ? `${l.slice(0, 300)} ... (${l.length} chars)` : l));
+    return [`$ ${s.cmd}`, ...(hidden ? [`... ${hidden} more lines in the .log`] : []), ...shown, `[exit ${s.code}]`].join('\n');
+  }).join('\n\n') + '\n';
+}
+
 export function toAsciicast(steps, { width = 100, height = 30, timestamp = Math.floor(Date.now() / 1000) } = {}) {
   const crlf = (t) => t.replace(/\r?\n/g, '\r\n');
   const ev = [];
@@ -30,8 +41,10 @@ export function record(cmds, { cwd = process.cwd() } = {}) {
   const at = () => Number(((performance.now() - t0) / 1000).toFixed(3));
   return cmds.map((cmd) => {
     const start = at();
-    const r = spawnSync(cmd, { cwd, shell: true, encoding: 'utf8', env: { ...process.env, FORCE_COLOR: '0' } });
-    return { cmd, stdout: r.stdout ?? '', stderr: r.stderr ?? (r.error ? String(r.error) : ''), code: r.status ?? 1, start, end: at() };
+    // spawnSync's default 1 MB buffer would kill a verbose test run and hide why.
+    const r = spawnSync(cmd, { cwd, shell: true, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, env: { ...process.env, FORCE_COLOR: '0' } });
+    const why = r.error ? `[recorder: ${r.error.message}]\n` : '';
+    return { cmd, stdout: r.stdout ?? '', stderr: (r.stderr ?? '') + why, code: r.status ?? 1, start, end: at() };
   });
 }
 
@@ -47,6 +60,6 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(`${out}.log`, formatLog(steps));
   writeFileSync(`${out}.cast`, toAsciicast(steps));
-  process.stdout.write(formatLog(steps));
+  process.stdout.write(summarize(steps));
   console.log(`\nwrote ${out}.log and ${out}.cast`);
 }
