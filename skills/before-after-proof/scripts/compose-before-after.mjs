@@ -34,9 +34,23 @@ export function gifArgs({ mp4, gif, width = 1200, fps = 6 }) {
 }
 
 // Docker fallback. --entrypoint is required: the image's init system fails when run with --user.
-export function dockerWrap(args, dirs, uid) {
-  const vols = [...new Set(dirs)].flatMap((d) => ['-v', `${d}:${d}`]);
-  return ['run', '--rm', ...(uid ? ['--user', uid] : []), ...vols, '-w', dirs[0], '--entrypoint', 'ffmpeg', 'linuxserver/ffmpeg:latest', ...args];
+// On Linux and macOS each dir is mounted at its own path. On Windows a Linux
+// container cannot take "C:\\..." as a path, so each dir is mounted at /w<N>
+// and every argument under it is rewritten (longest matching dir wins).
+export function dockerWrap(args, dirs, uid, platform = process.platform) {
+  const uniq = [...new Set(dirs)];
+  if (platform !== 'win32') {
+    const vols = uniq.flatMap((d) => ['-v', `${d}:${d}`]);
+    return ['run', '--rm', ...(uid ? ['--user', uid] : []), ...vols, '-w', uniq[0], '--entrypoint', 'ffmpeg', 'linuxserver/ffmpeg:latest', ...args];
+  }
+  const norm = (p) => p.replace(/[\\/]+$/, '').toLowerCase();
+  const byLength = uniq.map((d, i) => ({ d, i })).sort((a, b) => b.d.length - a.d.length);
+  const mapArg = (a) => {
+    const hit = byLength.find(({ d }) => a.toLowerCase().startsWith(norm(d) + '\\') || a.toLowerCase() === norm(d));
+    return hit ? `/w${hit.i}${a.slice(norm(hit.d).length).replace(/\\/g, '/')}` : a;
+  };
+  const vols = uniq.flatMap((d, i) => ['-v', `${d}:/w${i}`]);
+  return ['run', '--rm', ...vols, '-w', '/w0', '--entrypoint', 'ffmpeg', 'linuxserver/ffmpeg:latest', ...args.map(mapArg)];
 }
 
 function hasNativeFfmpeg() {

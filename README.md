@@ -13,16 +13,16 @@ Claude Code:
 
 ```
 /plugin marketplace add joaq-uinv/agent-skills
-/plugin install plan-approve-prove@joaq-uinv-skills
+/plugin install agent-skills@joaq-uinv-skills
 ```
 
-Then ask for a change in one line:
+Then ask for a change in one line. Plugin skills carry the plugin's name:
 
 ```
-/plan-approve-prove The signup form accepts "ana@" as an email. Fix it.
+/agent-skills:plan-approve-prove The signup form accepts "ana@" as an email. Fix it.
 ```
 
-Other agents: copy `skills/<name>/` into the agent's skills directory (`~/.claude/skills/`, `~/.agents/skills/`, ...).
+Without the plugin, copy `skills/<name>/` into a skills directory: `.claude/skills/` in one project, or `~/.claude/skills/` (or `~/.agents/skills/`) for all of them. The command is then `/plan-approve-prove`. If one project holds a copy and the plugin is also installed, turn the plugin off there (`"enabledPlugins": {"agent-skills@joaq-uinv-skills": false}` in `.claude/settings.local.json`) so the agent does not see two copies.
 
 ## Scripts
 

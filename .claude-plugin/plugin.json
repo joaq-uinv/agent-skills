@@ -1,10 +1,21 @@
 {
-  "name": "plan-approve-prove",
+  "name": "agent-skills",
   "description": "Plan before editing, wait for approval, prove the change with a before/after recording, and turn every error found into a test, lint rule or check.",
-  "version": "0.1.0",
-  "author": { "name": "joaq-uinv", "url": "https://github.com/joaq-uinv" },
+  "version": "0.1.1",
+  "author": {
+    "name": "joaq-uinv",
+    "url": "https://github.com/joaq-uinv"
+  },
   "homepage": "https://github.com/joaq-uinv/agent-skills",
   "repository": "https://github.com/joaq-uinv/agent-skills",
   "license": "MIT",
-  "keywords": ["skills", "planning", "approval", "before-after", "proof", "playwright", "regression-tests"]
+  "keywords": [
+    "skills",
+    "planning",
+    "approval",
+    "before-after",
+    "proof",
+    "playwright",
+    "regression-tests"
+  ]
 }

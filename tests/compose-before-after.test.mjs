@@ -53,3 +53,13 @@ test('end to end: two clips of different size and length become an mp4 + gif own
   }
   if (process.getuid) assert.equal(statSync(join(dir, 'out')).uid, process.getuid(), 'out dir owned by the caller');
 });
+
+test('docker fallback on Windows mounts host dirs at Linux paths and rewrites the arguments', () => {
+  const d = dockerWrap(['-i', 'C:\\proof\\b.webm', 'C:\\proof\\out\\o.mp4'], ['C:\\proof\\out', 'C:\\proof'], null, 'win32');
+  const mounts = d.filter((_, i) => d[i - 1] === '-v');
+  assert.ok(mounts.every((m) => /^[A-Z]:\\.*:\/w\d+$/.test(m)), `Linux-side mount paths: ${mounts}`);
+  const after = d.slice(d.indexOf('linuxserver/ffmpeg:latest') + 1);
+  assert.ok(after.every((a) => !a.includes('\\') && !/^[A-Z]:/.test(a)), `no Windows paths reach ffmpeg: ${after}`);
+  assert.ok(after.includes('/w1/b.webm') && after.includes('/w0/o.mp4'), `paths mapped to the most specific mount: ${after}`);
+  assert.equal(d[d.indexOf('-w') + 1], '/w0');
+});
