@@ -1,0 +1,8 @@
+{
+  "name": "joaq-uinv-skills",
+  "description": "Agent skills by joaq-uinv",
+  "owner": { "name": "joaq-uinv", "url": "https://github.com/joaq-uinv" },
+  "plugins": [
+    { "name": "plan-approve-prove", "description": "Plan, approve, prove: analysis before edits, before/after proof, errors become guards.", "version": "0.1.0", "source": "./" }
+  ]
+}
