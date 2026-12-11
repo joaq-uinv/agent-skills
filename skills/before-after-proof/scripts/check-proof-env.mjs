@@ -4,7 +4,7 @@
 //   node <skill>/scripts/check-proof-env.mjs [--need docker,ffmpeg,gh] [--json]
 // Exit code: 0 = no FAIL, 1 = at least one FAIL.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -96,7 +96,13 @@ export function runChecks({ cwd = process.cwd(), need = [] } = {}) {
   return out;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Node realpaths import.meta.url but not argv[1]: compare real paths so the CLI still
+// runs when the skill is reached through a symlink.
+function isMain() {
+  try { return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href; } catch { return false; }
+}
+
+if (isMain()) {
   const args = process.argv.slice(2);
   const needArg = args.indexOf('--need');
   const need = needArg >= 0 ? args[needArg + 1].split(',') : [];

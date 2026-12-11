@@ -9,7 +9,7 @@
     {
       "name": "agent-skills",
       "description": "Plan, approve, prove: analysis before edits, before/after proof, errors become guards.",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "source": "./"
     }
   ]

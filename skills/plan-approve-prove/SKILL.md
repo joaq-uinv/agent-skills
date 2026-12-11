@@ -60,11 +60,12 @@ Then stop and wait.
 
 ## Phase 4: Prove and report
 
-Use the `before-after-proof` skill to build the recording. Then report:
+Use the `before-after-proof` skill to build the recording. Then run the `adversarial-review` skill on the change; never merge or report done before it is recorded. If its fixes change recorded behaviour, record the "after" again. Then report:
 
 - **Proof**: a link or path to the before/after media.
 - **Checkpoints**: each with its status.
 - **Guards added**: file, plus the red-then-green evidence.
+- **Review**: reviewer and model, rounds, last verdict, findings fixed and findings recorded.
 - **Not verified**: anything you could not run, stated plainly.
 - **Next action**: one, small.
 

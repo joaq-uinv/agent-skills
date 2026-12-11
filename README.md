@@ -1,11 +1,12 @@
 # agent-skills
 
-Two skills for coding agents. They ship as a Claude Code plugin, and they also work as plain `SKILL.md` folders in any agent that reads skills.
+Three skills for coding agents. They ship as a Claude Code plugin, and they also work as plain `SKILL.md` folders in any agent that reads skills.
 
 | Skill | Use it when |
 |---|---|
 | [`plan-approve-prove`](skills/plan-approve-prove/SKILL.md) | You want the plan before any edit (files, change, why, UX/DX/AX), approval before work, before/after proof after it, and every error found turned into a test, lint rule or check. |
 | [`before-after-proof`](skills/before-after-proof/SKILL.md) | You need a before/after video, terminal recording or GIF of a change, for a review page or a pull request. |
+| [`adversarial-review`](skills/adversarial-review/SKILL.md) | Before a merge: a different reviewer (the project's own rule, else Codex if installed, else a subagent on another model) tries to break the change, and the result is recorded in the PR. |
 
 ## Install
 
@@ -34,6 +35,8 @@ These are Node scripts with no dependencies and no shell-specific syntax. They n
 | `record-terminal.mjs` | Runs commands and writes a transcript (`.log`) plus an asciicast (`.cast`); no shell redirection, works on Windows |
 | `compose-before-after.mjs` | Two clips to a side-by-side MP4 plus a GIF; uses native ffmpeg, or Docker if there is none |
 | `publish-pr-media.mjs` | Pushes media to a `pr-media` branch and prints the markdown for a PR body (GitHub's API cannot upload attachments) |
+| `pick-reviewer.mjs` | Chooses the reviewer: the project's own review rule, else Codex if it runs, else a subagent on a model other than the author's |
+| `codex-review.mjs` | One read-only `codex exec` review against a base ref; exit 0 approve, 1 needs-attention, 2 tool failure (including an approve from a run that read nothing) |
 
 ## Develop
 

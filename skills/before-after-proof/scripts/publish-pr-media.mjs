@@ -5,7 +5,7 @@
 // Every git call goes through execFileSync with an argument array: no shell, so no
 // shell-specific expansion of "sha:refs/..." style arguments.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -71,7 +71,13 @@ export function publish({ cwd, pr, files, branch = 'pr-media', remote = 'origin'
   return { pushed: true, markdown };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Node realpaths import.meta.url but not argv[1]: compare real paths so the CLI still
+// runs when the skill is reached through a symlink.
+function isMain() {
+  try { return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href; } catch { return false; }
+}
+
+if (isMain()) {
   const o = {};
   const argv = process.argv.slice(2);
   for (let i = 0; i < argv.length; i++) {

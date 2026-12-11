@@ -6,7 +6,7 @@
 // prompts for ">" do not block it, and it works where `script` does not exist (Windows).
 // Always exits 0: a failing command is part of the evidence, recorded as [exit N].
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, realpathSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -48,7 +48,13 @@ export function record(cmds, { cwd = process.cwd() } = {}) {
   });
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Node realpaths import.meta.url but not argv[1]: compare real paths so the CLI still
+// runs when the skill is reached through a symlink.
+function isMain() {
+  try { return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href; } catch { return false; }
+}
+
+if (isMain()) {
   const argv = process.argv.slice(2);
   const sep = argv.indexOf('--');
   const opts = {};

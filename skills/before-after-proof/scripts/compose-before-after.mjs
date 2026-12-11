@@ -3,7 +3,7 @@
 //   node compose-before-after.mjs --before a.webm --after b.webm --out proof/ [--width 1200] [--fps 6] [--dry-run]
 // Uses native ffmpeg when present, else the linuxserver/ffmpeg Docker image.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, realpathSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -67,7 +67,13 @@ function parse(argv) {
   return o;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Node realpaths import.meta.url but not argv[1]: compare real paths so the CLI still
+// runs when the skill is reached through a symlink.
+function isMain() {
+  try { return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href; } catch { return false; }
+}
+
+if (isMain()) {
   const o = parse(process.argv.slice(2));
   if (!o.before || !o.after || !o.out) {
     console.error('usage: compose-before-after.mjs --before <clip> --after <clip> --out <dir> [--width 1200] [--fps 6] [--dry-run]');

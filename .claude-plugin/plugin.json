@@ -1,7 +1,7 @@
 {
   "name": "agent-skills",
   "description": "Plan before editing, wait for approval, prove the change with a before/after recording, and turn every error found into a test, lint rule or check.",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "author": {
     "name": "joaq-uinv",
     "url": "https://github.com/joaq-uinv"
